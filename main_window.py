@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                               QLineEdit, QPushButton, QComboBox, QProgressBar,
                               QLabel, QTextEdit, QGroupBox, QCheckBox, QSpinBox,
                               QFileDialog, QMessageBox, QTabWidget, QListWidget,
-                              QListWidgetItem, QSplitter, QFrame, QScrollArea)
+                              QListWidgetItem, QSplitter, QFrame, QSlider, QScrollArea)
 from PySide6.QtCore import QThread, Signal, QSettings, Qt, QTimer
 from PySide6.QtGui import QFont, QPalette, QColor, QDesktopServices
 from download_manager import DownloadManager, DownloadTask
@@ -15,8 +15,7 @@ from settings import get_settings
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.settings = QSettings("VideoDownloader", "VideoDownloader")
-        self.settings_manager = get_settings()
+        self.settings_manager = get_settings()  # Initialize settings manager
         self.download_manager = DownloadManager()
         self.setup_ui()
         self.setup_connections()
@@ -316,7 +315,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(button_layout)
         
         self.tabs.addTab(settings_tab, "Settings")
-
+        
     def setup_status_bar(self):
         self.statusBar().showMessage("Ready")
         
@@ -336,6 +335,9 @@ class MainWindow(QMainWindow):
         # Settings
         self.default_browse_btn.clicked.connect(self.browse_default_location)
         self.save_settings_btn.clicked.connect(self.save_settings)
+        self.reset_settings_btn.clicked.connect(self.reset_settings)
+        self.export_settings_btn.clicked.connect(self.export_settings)
+        self.import_settings_btn.clicked.connect(self.import_settings)
         
         # History
         self.clear_history_btn.clicked.connect(self.clear_history)
@@ -357,6 +359,7 @@ class MainWindow(QMainWindow):
             self.download_manager.get_video_info(text)
             
     def paste_url(self):
+        from PySide6.QtWidgets import QApplication
         clipboard = QApplication.clipboard()
         self.url_input.setText(clipboard.text())
         
@@ -477,19 +480,96 @@ class MainWindow(QMainWindow):
                 json.dump(history, f, indent=2)
                 
     def load_settings(self):
-        # Load settings from QSettings
-        default_download_dir = str(Path.home() / "Downloads" / "VideoDownloader")
-        self.default_location_input.setText(
-            self.settings.value("default_download_dir", default_download_dir)
-        )
-        self.concurrent_spin.setValue(
-            self.settings.value("max_concurrent_downloads", 3, type=int)
-        )
+        """Load settings into UI"""
+        # Download settings
+        self.default_location_input.setText(self.settings_manager.download_directory)
+        self.concurrent_spin.setValue(self.settings_manager.max_concurrent_downloads)
+        self.auto_start_check.setChecked(self.settings_manager.get("download/auto_start", False))
+        self.remove_incomplete_check.setChecked(self.settings_manager.get("download/remove_incomplete", True))
+        
+        # Video settings
+        self.quality_combo_settings.setCurrentText(self.settings_manager.default_quality)
+        self.format_combo_settings.setCurrentText(self.settings_manager.get("video/default_format", "MP4"))
+        
+        # Audio settings
+        self.audio_only_default.setChecked(self.settings_manager.get("video/audio_only", False))
+        self.download_subtitles_default.setChecked(self.settings_manager.get("video/download_subtitles", False))
+        self.download_thumbnail_default.setChecked(self.settings_manager.get("video/download_thumbnail", True))
+        
+        # Application settings
+        self.theme_combo.setCurrentText(self.settings_manager.theme)
+        self.language_combo.setCurrentText(self.settings_manager.language)
+        self.start_minimized_check.setChecked(self.settings_manager.get("behavior/start_minimized", False))
+        self.minimize_to_tray_check.setChecked(self.settings_manager.get("behavior/minimize_to_tray", True))
+        self.auto_update_check.setChecked(self.settings_manager.get("behavior/auto_update_check", True))
+        self.show_notifications_check.setChecked(self.settings_manager.get("behavior/show_notifications", True))
+        
+        # Set current download location
+        self.location_input.setText(self.settings_manager.download_directory)
         
     def save_settings(self):
-        self.settings.setValue("default_download_dir", self.default_location_input.text())
-        self.settings.setValue("max_concurrent_downloads", self.concurrent_spin.value())
-        QMessageBox.information(self, "Success", "Settings saved successfully")
+        """Save settings from UI"""
+        # Download settings
+        self.settings_manager.download_directory = self.default_location_input.text()
+        self.settings_manager.max_concurrent_downloads = self.concurrent_spin.value()
+        self.settings_manager.set("download/auto_start", self.auto_start_check.isChecked())
+        self.settings_manager.set("download/remove_incomplete", self.remove_incomplete_check.isChecked())
+        
+        # Video settings
+        self.settings_manager.default_quality = self.quality_combo_settings.currentText()
+        self.settings_manager.set("video/default_format", self.format_combo_settings.currentText())
+        
+        # Audio settings
+        self.settings_manager.set("video/audio_only", self.audio_only_default.isChecked())
+        self.settings_manager.set("video/download_subtitles", self.download_subtitles_default.isChecked())
+        self.settings_manager.set("video/download_thumbnail", self.download_thumbnail_default.isChecked())
+        
+        # Application settings
+        self.settings_manager.theme = self.theme_combo.currentText()
+        self.settings_manager.language = self.language_combo.currentText()
+        self.settings_manager.set("behavior/start_minimized", self.start_minimized_check.isChecked())
+        self.settings_manager.set("behavior/minimize_to_tray", self.minimize_to_tray_check.isChecked())
+        self.settings_manager.set("behavior/auto_update_check", self.auto_update_check.isChecked())
+        self.settings_manager.set("behavior/show_notifications", self.show_notifications_check.isChecked())
+        
+        self.settings_manager.sync()
+        QMessageBox.information(self, "Success", "Settings saved successfully!")
+        
+    def reset_settings(self):
+        """Reset all settings to defaults"""
+        reply = QMessageBox.question(
+            self, "Confirm Reset",
+            "Are you sure you want to reset all settings to defaults?",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        
+        if reply == QMessageBox.Yes:
+            self.settings_manager.reset()
+            self.load_settings()  # Reload UI with default values
+            QMessageBox.information(self, "Success", "Settings reset to defaults!")
+            
+    def export_settings(self):
+        """Export settings to file"""
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Export Settings", "", "JSON Files (*.json)"
+        )
+        if filename:
+            if self.settings_manager.export_settings(filename):
+                QMessageBox.information(self, "Success", f"Settings exported to {filename}")
+            else:
+                QMessageBox.critical(self, "Error", "Failed to export settings")
+                
+    def import_settings(self):
+        """Import settings from file"""
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Import Settings", "", "JSON Files (*.json)"
+        )
+        if filename:
+            if self.settings_manager.import_settings(filename):
+                self.load_settings()  # Reload UI with imported values
+                QMessageBox.information(self, "Success", f"Settings imported from {filename}")
+            else:
+                QMessageBox.critical(self, "Error", "Failed to import settings")
         
     def closeEvent(self, event):
         if self.download_manager.is_downloading():
@@ -502,6 +582,12 @@ class MainWindow(QMainWindow):
                 event.ignore()
                 return
                 
+        # Save window geometry
+        self.settings_manager.set("window/size", self.size())
+        self.settings_manager.set("window/position", self.pos())
+        self.settings_manager.set("window/maximized", self.isMaximized())
+        
         self.download_manager.stop_all()
-        self.settings.sync()
+        self.settings_manager.sync()
         event.accept()
+    
