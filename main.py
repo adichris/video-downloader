@@ -1,90 +1,134 @@
-import sys
+#!/usr/bin/env python3
+"""
+Video Downloader - Main Application Launcher
+Checks dependencies and launches the application
+"""
+
 import os
+import sys
+import subprocess
+import platform
 from pathlib import Path
-from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QPalette, QColor
-from main_window import MainWindow
 from settings import get_settings
+from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QIcon
+from main_window import MainWindow
 
-def setup_application():
-    """Setup application-wide settings and configuration"""
-    app = QApplication(sys.argv)
+
+def check_dependencies():
+    """Check if all required dependencies are available"""
+    missing_deps = []
     
-    # Apply settings
-    settings = get_settings()
+    # Check Python packages
+    try:
+        import PySide6
+    except ImportError:
+        missing_deps.append("PySide6")
     
-    # Set application properties
-    app.setApplicationName("Video Downloader Pro")
-    app.setApplicationVersion("2.0.0")
-    app.setOrganizationName("VideoDownloader")
-    app.setOrganizationDomain("videodownloader.example.com")
+    try:
+        import yt_dlp
+    except ImportError:
+        missing_deps.append("yt-dlp")
     
-    # Set application style based on theme
-    apply_theme(app, settings.theme)
+    try:
+        import requests
+    except ImportError:
+        missing_deps.append("requests")
     
-    # Set window icon
-    icon_path = Path(__file__).parent / "assets" / "icon.ico"
-    if icon_path.exists():
-        app.setWindowIcon(QIcon(str(icon_path)))
+    # Check FFmpeg
+    ffmpeg_found = False
+    app_dir = Path(__file__).parent
+    
+    # Check local ffmpeg first
+    if platform.system().lower() == "windows":
+        local_ffmpeg = app_dir / "ffmpeg" / "ffmpeg.exe"
     else:
-        # Create assets directory if it doesn't exist
-        assets_dir = Path(__file__).parent / "assets"
-        assets_dir.mkdir(exist_ok=True)
+        local_ffmpeg = app_dir / "ffmpeg" / "ffmpeg"
     
-    return app
+    if local_ffmpeg.exists():
+        ffmpeg_found = True
+    else:
+        # Check system ffmpeg
+        try:
+            result = subprocess.run(["ffmpeg", "-version"], capture_output=True)
+            ffmpeg_found = (result.returncode == 0)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            ffmpeg_found = False
+    
+    if not ffmpeg_found:
+        missing_deps.append("FFmpeg")
+    
+    return missing_deps
 
-def apply_theme(app, theme_name):
-    """Apply theme to the application"""
-    if theme_name == "dark":
-        app.setStyle("Fusion")
-        # Set dark palette
-        palette = QPalette()
-        palette.setColor(QPalette.Window, QColor(53, 53, 53))
-        palette.setColor(QPalette.WindowText, Qt.white)
-        palette.setColor(QPalette.Base, QColor(25, 25, 25))
-        palette.setColor(QPalette.AlternateBase, QColor(53, 53, 53))
-        palette.setColor(QPalette.ToolTipBase, Qt.white)
-        palette.setColor(QPalette.ToolTipText, Qt.white)
-        palette.setColor(QPalette.Text, Qt.white)
-        palette.setColor(QPalette.Button, QColor(53, 53, 53))
-        palette.setColor(QPalette.ButtonText, Qt.white)
-        palette.setColor(QPalette.BrightText, Qt.red)
-        palette.setColor(QPalette.Link, QColor(42, 130, 218))
-        palette.setColor(QPalette.Highlight, QColor(42, 130, 218))
-        palette.setColor(QPalette.HighlightedText, Qt.black)
-        app.setPalette(palette)
-    elif theme_name == "light":
-        app.setStyle("Fusion")
-        # Use default light palette (reset to default)
-        app.setPalette(QApplication.style().standardPalette())
-    else:  # system
-        # Let the system handle the theme
-        pass
+def setup_environment():
+    """Set up environment variables for the application"""
+    app_dir = Path(__file__).parent
+    
+    # Add local ffmpeg to PATH if it exists
+    local_ffmpeg_dir = app_dir / "ffmpeg"
+    if local_ffmpeg_dir.exists():
+        os.environ["PATH"] = str(local_ffmpeg_dir) + os.pathsep + os.environ["PATH"]
 
 def main():
-    # Setup application
-    app = setup_application()
+    """Main application launcher"""
+    print("🎬 Video Downloader - Starting...")
     
-    # Create and show main window
-    window = MainWindow()
+    # Check dependencies
+    missing_deps = check_dependencies()
     
-    # Apply saved window geometry
-    settings = get_settings()
-    window_size = settings.get("window/size")
-    window_position = settings.get("window/position")
-    is_maximized = settings.get("window/maximized", False)
+    if missing_deps:
+        # Run installer
+        try:
+            subprocess.run([sys.executable, "installer.py"])
+            # After installation, check dependencies again
+            missing_deps = check_dependencies()
+            if missing_deps:
+                print(f"❌ Still missing: {', '.join(missing_deps)}")
+                input("Press Enter to exit...")
+                sys.exit(1)
+        except Exception as e:
+            print(f"❌ Failed to run installer: {e}")
+            input("Press Enter to exit...")
+            sys.exit(1)
+        else:
+            input("Press Enter to exit...")
+            sys.exit(1)
     
-    if window_size and not is_maximized:
-        window.resize(window_size)
-    if window_position and not is_maximized:
-        window.move(window_position)
-    if is_maximized:
-        window.showMaximized()
-    else:
+    # Set up environment
+    setup_environment()
+    
+    # Launch the main application
+    try:
+
+        app = QApplication(sys.argv)
+
+        # Set app properties
+        app.setApplicationName("Video Downloader")
+        app.setApplicationVersion("2.0")
+
+        # Set icon if available
+        icon_path = Path(__file__).parent / "assets" / "icon.png"
+        if icon_path.exists():
+            app.setWindowIcon(QIcon(str(icon_path)))
+
+        # Create and show window
+        window = MainWindow()
+
+        # Apply saved size
+        settings = get_settings()
+        window_size = settings.get("window/size")
+        if window_size:
+            window.resize(window_size)
         window.show()
-    
-    sys.exit(app.exec())
+
+        sys.exit(app.exec())
+
+        
+    except Exception as e:
+        print(f"❌ Failed to start application: {e}")
+        input("Press Enter to exit...")
+        sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

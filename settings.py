@@ -6,12 +6,10 @@ from PySide6.QtCore import QSettings, QStandardPaths, QSize, QPoint
 from PySide6.QtGui import QColor
 
 class SettingsManager:
-    """Centralized settings management for the video downloader application"""
-    
     def __init__(self, organization: str = "VideoDownloader", application: str = "VideoDownloader"):
         self.qsettings = QSettings(organization, application)
         self.defaults = self._get_default_settings()
-        
+    
     def _get_default_settings(self) -> Dict[str, Any]:
         """Define all default settings"""
         downloads_path = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)
@@ -19,115 +17,20 @@ class SettingsManager:
         
         return {
             # Window settings
-            "window/size": QSize(900, 700),
+            "window/size": QSize(800, 600),
             "window/position": QPoint(100, 100),
             "window/maximized": False,
-            "window/geometry": b"",
             
             # Download settings
             "download/default_directory": default_download_dir,
-            "download/max_concurrent": 3,
-            "download/auto_start": False,
-            "download/remove_incomplete": True,
-            "download/segment_duration": 10,
-            "download/retry_attempts": 3,
-            "download/retry_delay": 5,
-            "download/timeout": 30,
+            "download/max_concurrent": 1,
             
             # Video settings
-            "video/default_quality": "Best Quality",
+            "video/default_quality": "Best",
             "video/default_format": "MP4",
-            "video/audio_only": False,
-            "video/download_subtitles": False,
-            "video/download_thumbnail": True,
-            "video/embed_metadata": True,
-            "video/prefer_mp4": True,
-            "video/keep_original_format": False,
-            
-            # Audio settings
-            "audio/bitrate": 192,
-            "audio/format": "mp3",
-            "audio/extract_audio": False,
-            
-            # Network settings
-            "network/proxy_enabled": False,
-            "network/proxy_url": "",
-            "network/proxy_username": "",
-            "network/proxy_password": "",
-            "network/rate_limit": 0,  # 0 = unlimited
-            "network/user_agent": "",
-            
-            # YouTube DL settings
-            "ytdlp/update_automatically": True,
-            "ytdlp/cookies_file": "",
-            "ytdlp/use_cookies": False,
-            "ytdlp/ignore_errors": True,
-            "ytdlp/no_overwrites": True,
-            "ytdlp/continue_download": True,
-            
-            # Application behavior
-            "behavior/start_minimized": False,
-            "behavior/minimize_to_tray": True,
-            "behavior/close_to_tray": False,
-            "behavior/auto_update_check": True,
-            "behavior/check_interval_days": 7,
-            "behavior/confirm_exit": True,
-            "behavior/confirm_cancel": True,
-            "behavior/play_sound_on_complete": True,
-            "behavior/show_notifications": True,
-            "behavior/notification_duration": 5,
             
             # UI settings
-            "ui/theme": "system",  # system, light, dark
-            "ui/language": "en",
-            "ui/font_size": 9,
-            "ui/show_advanced_options": False,
-            "ui/compact_mode": False,
-            "ui/tab_position": 0,  # 0=North, 1=South, 2=West, 3=East
-            "ui/toolbar_visible": True,
-            "ui/statusbar_visible": True,
-            
-            # History settings
-            "history/enabled": True,
-            "history/max_entries": 100,
-            "history/clear_on_exit": False,
-            "history/export_format": "json",  # json, csv, txt
-            "history/last_export_path": "",
-            
-            # Hotkey settings
-            "hotkeys/new_download": "Ctrl+N",
-            "hotkeys/paste_url": "Ctrl+V",
-            "hotkeys/start_download": "Ctrl+D",
-            "hotkeys/pause_resume": "Ctrl+P",
-            "hotkeys/cancel_download": "Ctrl+W",
-            "hotkeys/open_folder": "Ctrl+O",
-            "hotkeys/quit": "Ctrl+Q",
-            
-            # Template settings
-            "templates/video_filename": "%(title)s.%(ext)s",
-            "templates/audio_filename": "%(title)s.%(ext)s",
-            "templates/playlist_filename": "%(playlist_title)s/%(title)s.%(ext)s",
-            "templates/subtitles_filename": "%(title)s.%(_lang)s.%(ext)s",
-            
-            # Recent files and URLs
-            "recent/download_dirs": [],
-            "recent/urls": [],
-            "recent/files": [],
-            "recent/max_recent": 10,
-            
-            # Advanced settings
-            "advanced/debug_mode": False,
-            "advanced/log_level": "INFO",  # DEBUG, INFO, WARNING, ERROR
-            "advanced/log_to_file": True,
-            "advanced/ffmpeg_path": "",
-            "advanced/ytdlp_path": "",
-            "advanced/custom_arguments": "",
-            
-            # Platform-specific settings
-            "platform/windows/associate_file_types": True,
-            "platform/windows/add_to_context_menu": False,
-            "platform/linux/use_system_notifications": True,
-            "platform/macos/show_in_dock": True,
+            "ui/theme": "system",
         }
     
     def get(self, key: str, default: Any = None) -> Any:
