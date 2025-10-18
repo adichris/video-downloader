@@ -8,7 +8,7 @@
 #define MyAppExeName "VideoDownloader.exe"
 
 [Setup]
-AppId={12F36D78-7970-423F-B921-A6820E1E6E5F}
+AppId={{12F36D78-7970-423F-B921-A6820E1E6E5F}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

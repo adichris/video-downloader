@@ -211,3 +211,5 @@ VideoDownloader_Portable
 # VideoDownloader Portable data folder
 Output/
 ffmpeg.exe
+ffmpeg/
+ffmpeg/ffmpeg.exe
