@@ -2,9 +2,9 @@
 ; Generated automatically
 
 #define MyAppName "Video Downloader"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "2.0.0"
 #define MyAppPublisher "Addai"
-#define MyAppURL "https://github.com/your-repo/video-downloader"
+#define MyAppURL "https://github.com/adichris/video-downloader"
 #define MyAppExeName "VideoDownloader.exe"
 
 [Setup]

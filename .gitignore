@@ -210,3 +210,4 @@ __marimo__/
 VideoDownloader_Portable
 # VideoDownloader Portable data folder
 Output/
+ffmpeg.exe
